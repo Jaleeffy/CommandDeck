@@ -1,0 +1,49 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "CommandDeck",
+  "version": "0.1.1",
+  "identifier": "com.commanddeck.desktop",
+  "build": {
+    "beforeDevCommand": "npm run dev",
+    "devUrl": "http://localhost:1420",
+    "beforeBuildCommand": "npm run build",
+    "frontendDist": "../dist"
+  },
+  "app": {
+    "withGlobalTauri": false,
+    "windows": [
+      {
+        "label": "main",
+        "title": "CommandDeck · AI CLI 版本管家",
+        "width": 1320,
+        "height": 880,
+        "minWidth": 1200,
+        "minHeight": 760,
+        "resizable": true
+      }
+    ],
+    "security": {
+      "csp": null
+    }
+  },
+  "bundle": {
+    "active": true,
+    "createUpdaterArtifacts": true,
+    "targets": "all",
+    "icon": [
+      "icons/32x32.png",
+      "icons/128x128.png",
+      "icons/128x128@2x.png",
+      "icons/icon.icns",
+      "icons/icon.ico"
+    ]
+  },
+  "plugins": {
+    "updater": {
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IEQ3ODMyRjJCNzAzNzYzMzcKUldRM1l6ZHdLeStEMXlYakwwbEdycEloT1dFL1lzNzMvbXJhZFprenJFMG5IYmE5WEpVZU9XVUQK",
+      "endpoints": [
+        "https://github.com/Jaleeffy/CommandDeck/releases/latest/download/latest.json"
+      ]
+    }
+  }
+}

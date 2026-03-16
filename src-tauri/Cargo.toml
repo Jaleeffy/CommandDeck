@@ -1,0 +1,24 @@
+[package]
+name = "commanddeck"
+version = "0.1.1"
+description = "CommandDeck · AI CLI 版本管家"
+authors = ["Codex CLI"]
+edition = "2021"
+
+[lib]
+name = "commanddeck_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = ["tray-icon"] }
+tauri-plugin-opener = "2"
+tauri-plugin-process = "2"
+tauri-plugin-store = "2"
+tauri-plugin-updater = "2"
+regex = "1"
+reqwest = { version = "0.12", default-features = false, features = ["blocking", "json", "rustls-tls"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"

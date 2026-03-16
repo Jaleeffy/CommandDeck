@@ -1,0 +1,403 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>CommandDeck · AI CLI 版本管家</title>
+    <script type="module" src="/src/main.ts" defer></script>
+  </head>
+  <body>
+    <div id="app">
+      <div class="shell">
+        <header class="topbar">
+          <div class="brand-block">
+            <img class="brand-mark" src="/src/assets/commanddeck-mark.svg" alt="CommandDeck" />
+            <div>
+              <p class="eyebrow">COMMANDDECK</p>
+              <h1>AI CLI 版本管家</h1>
+              <p class="subtitle">检测 / 安装 / 升级 / 打包准备，一屏完成。</p>
+            </div>
+          </div>
+
+          <div class="topbar-actions">
+            <div class="topbar-utility-actions">
+              <button id="open-about-btn" class="btn btn-secondary btn-small btn-utility" type="button">关于</button>
+              <button id="open-settings-btn" class="btn btn-secondary btn-small btn-utility" type="button">设置</button>
+              <button id="minimize-to-tray-btn" class="btn btn-secondary btn-small btn-utility" type="button">托盘</button>
+            </div>
+            <div class="topbar-primary-actions">
+              <button id="refresh-btn" class="btn btn-secondary btn-primary-soft" type="button">刷新检测</button>
+              <button id="upgrade-all-btn" class="btn btn-primary" type="button">批量更新</button>
+              <button id="install-all-btn" class="btn btn-success" type="button">批量安装</button>
+            </div>
+          </div>
+        </header>
+
+        <section class="hero-panel panel">
+          <div class="hero-copy hero-copy-compact">
+            <span class="hero-chip">Tauri 2 · Windows / macOS</span>
+            <div class="hero-copy-inline">
+              <strong>首屏工作台</strong>
+              <p>检测、安装、升级、打包准备一屏完成。</p>
+            </div>
+          </div>
+
+          <div class="hero-controls hero-controls-compact">
+            <label class="field field-search field-search-inline">
+              <span>搜索工具</span>
+              <input id="search-input" type="text" placeholder="按名称或描述过滤" />
+            </label>
+            <div class="hero-quick-stats">
+              <span class="summary-tag">主题 <strong id="hero-theme-text">跟随系统</strong></span>
+              <span class="summary-tag">检测 <strong id="hero-auto-text">关闭</strong></span>
+              <span class="summary-tag">间隔 <strong id="hero-interval-text">30 分钟</strong></span>
+              <span class="summary-tag summary-muted">关窗驻留托盘</span>
+            </div>
+          </div>
+        </section>
+
+        <section class="panel overview-strip" aria-label="环境概览">
+          <div class="overview-item">
+            <span class="metric-label">已安装</span>
+            <strong id="count-installed" class="metric-inline-value">0</strong>
+            <span class="metric-note">本机已就绪</span>
+          </div>
+          <div class="overview-item">
+            <span class="metric-label">待更新</span>
+            <strong id="count-updatable" class="metric-inline-value accent-update">0</strong>
+            <span class="metric-note">建议优先处理</span>
+          </div>
+          <div class="overview-item">
+            <span class="metric-label">未安装</span>
+            <strong id="count-missing" class="metric-inline-value accent-missing">0</strong>
+            <span class="metric-note">按需补齐</span>
+          </div>
+          <div class="overview-item overview-item-wide">
+            <span class="metric-label">最近检测</span>
+            <strong id="last-checked-text" class="metric-inline-value">尚未检测</strong>
+            <span id="visible-count-text" class="metric-note">当前显示 0 项</span>
+          </div>
+        </section>
+
+        <section class="panel batch-strip">
+          <div class="batch-strip-summary">
+            <div>
+              <h3>批量任务</h3>
+              <p>顶部进度概览。</p>
+            </div>
+            <span id="batch-progress-pill" class="summary-tag summary-muted">空闲中</span>
+          </div>
+          <div id="batch-progress-body" class="batch-progress-body">
+            <div class="batch-strip-empty">
+              <span>当前无批量任务。</span>
+            </div>
+          </div>
+        </section>
+
+        <main class="workspace-grid">
+          <section class="workspace-main">
+            <div class="workspace-main-top">
+              <article class="panel priority-panel">
+                <div class="section-head">
+                  <h3>优先处理</h3>
+                  <span id="summary-text" class="summary-tag">准备就绪</span>
+                </div>
+                <div id="priority-list" class="priority-list">
+                  <div class="empty-state">整理中...</div>
+                </div>
+              </article>
+            </div>
+
+            <article class="panel tools-panel">
+              <div class="section-head tools-head">
+                <div>
+                  <h3>工具工作台</h3>
+                  <p>过滤后直接执行操作。</p>
+                </div>
+                <div id="filter-bar" class="filter-bar filter-bar-tight">
+                  <button id="compact-mode-btn" class="filter-chip" type="button">标准</button>
+                  <button id="show-installed-tools-btn" class="filter-chip" type="button">待处理</button>
+                  <button class="filter-chip is-active" type="button" data-filter="all">全部</button>
+                  <button class="filter-chip" type="button" data-filter="update">更新</button>
+                  <button class="filter-chip" type="button" data-filter="missing">未装</button>
+                  <button class="filter-chip" type="button" data-filter="installed">已装</button>
+                  <button class="filter-chip" type="button" data-filter="unknown">未知</button>
+                </div>
+              </div>
+              <div id="tool-list" class="tool-list">
+                <div class="empty-state">初始化中...</div>
+              </div>
+            </article>
+          </section>
+
+          <aside class="workspace-side">
+            <div id="side-tab-bar" class="side-tab-bar segmented-control" role="tablist" aria-label="右侧信息面板">
+              <button class="filter-chip side-tab-btn is-active" type="button" role="tab" aria-selected="true" data-side-tab="detail">详情</button>
+              <button class="filter-chip side-tab-btn" type="button" role="tab" aria-selected="false" data-side-tab="log">日志</button>
+              <button class="filter-chip side-tab-btn" type="button" role="tab" aria-selected="false" data-side-tab="utility" title="发布诊断">诊断</button>
+            </div>
+
+            <article id="detail-panel" class="panel detail-panel" tabindex="-1">
+              <div class="section-head">
+                <h3>当前详情</h3>
+                <span id="detail-status-pill" class="summary-tag summary-muted">未选择</span>
+              </div>
+              <div id="detail-panel-body" class="detail-panel-body">
+                <div class="empty-state">从左侧选择工具查看详情。</div>
+              </div>
+            </article>
+
+            <article id="log-panel" class="panel log-panel is-hidden">
+              <div class="section-head">
+                <h3>活动日志</h3>
+                <div class="log-toolbar">
+                  <div id="log-filter-bar" class="filter-bar filter-bar-compact filter-bar-micro">
+                    <button class="filter-chip is-active" type="button" data-log-filter="all">全</button>
+                    <button class="filter-chip" type="button" data-log-filter="info" title="信息">信</button>
+                    <button class="filter-chip" type="button" data-log-filter="success" title="成功">成</button>
+                    <button class="filter-chip" type="button" data-log-filter="warning" title="警告">警</button>
+                    <button class="filter-chip" type="button" data-log-filter="error" title="错误">错</button>
+                  </div>
+                  <button id="clear-log-btn" class="btn btn-secondary btn-small" type="button">清空</button>
+                  <span id="footer-stats" class="summary-tag summary-muted">0 个已安装 · 0 个可更新</span>
+                </div>
+              </div>
+              <div id="log-list" class="log-list">
+                <div class="log-entry log-info">等待首次检测...</div>
+              </div>
+            </article>
+
+            <article id="utility-panel" class="panel utility-panel is-hidden">
+              <div class="section-head">
+                <h3>发布与诊断</h3>
+                <span id="storage-backend-text" class="summary-tag summary-muted">初始化中</span>
+              </div>
+
+              <div class="utility-grid about-grid">
+                <div class="about-item">
+                  <span>产品名称</span>
+                  <strong>CommandDeck</strong>
+                </div>
+                <div class="about-item">
+                  <span>当前版本</span>
+                  <strong id="app-version-text">初始化中</strong>
+                </div>
+                <div class="about-item">
+                  <span>桌面框架</span>
+                  <strong>Tauri 2</strong>
+                </div>
+                <div class="about-item">
+                  <span>界面模式</span>
+                  <strong id="theme-mode-text">跟随系统</strong>
+                </div>
+              </div>
+
+              <div class="detail-section update-section">
+                <div class="detail-output-head">
+                  <span class="detail-section-title">&#x5E94;&#x7528;&#x66F4;&#x65B0;</span>
+                  <span id="app-update-status-tag" class="detail-output-tag is-muted">&#x672A;&#x68C0;&#x67E5;</span>
+                </div>
+                <p id="app-update-summary-text" class="detail-text">v0.1.1 &#x00B7; &#x53EF;&#x624B;&#x52A8;&#x68C0;&#x67E5;&#x66F4;&#x65B0;</p>
+                <p id="app-update-meta-text" class="detail-text">GitHub Releases</p>
+                <div id="app-update-notes" class="update-notes">
+                  <p>&#x53D1;&#x5E03;&#x8BF4;&#x660E;&#x5C06;&#x5728;&#x8FD9;&#x91CC;&#x663E;&#x793A;&#x3002;</p>
+                </div>
+                <div class="about-actions about-actions-compact">
+                  <button id="check-update-btn" class="btn btn-secondary btn-small" type="button">&#x68C0;&#x67E5;&#x66F4;&#x65B0;</button>
+                  <button id="install-update-btn" class="btn btn-primary btn-small" type="button" disabled>&#x4E0B;&#x8F7D;&#x5E76;&#x5B89;&#x88C5;</button>
+                </div>
+              </div>
+
+              <div id="command-grid" class="command-grid command-grid-compact">
+                <button class="command-item" type="button" data-copy-command="npm run doctor">
+                  <span>环境检查</span>
+                  <strong>npm run doctor</strong>
+                </button>
+                <button class="command-item" type="button" data-copy-command="npm run tauri:dev">
+                  <span>桌面开发</span>
+                  <strong>npm run tauri:dev</strong>
+                </button>
+                <button class="command-item" type="button" data-copy-command="npm run tauri:build">
+                  <span>正式构建</span>
+                  <strong>npm run tauri:build</strong>
+                </button>
+                <button class="command-item" type="button" data-copy-command="docs/packaging-checklist.md">
+                  <span>发布清单</span>
+                  <strong>docs/packaging-checklist.md</strong>
+                </button>
+              </div>
+
+              <ul class="release-list release-list-compact">
+                <li>Windows 构建前确认 WebView2 Runtime 与 <code>link.exe</code> / MSVC Build Tools。</li>
+                <li>macOS 构建前确认 Xcode Command Line Tools、签名与公证策略。</li>
+                <li>默认关闭窗口会最小化到系统托盘，可在设置中关闭该行为。</li>
+              </ul>
+
+              <div class="about-actions">
+                <button id="export-diagnostics-btn" class="btn btn-secondary btn-small" type="button">导出诊断报告</button>
+                <button id="copy-diagnostics-btn" class="btn btn-secondary btn-small" type="button">复制诊断摘要</button>
+                <button class="btn btn-secondary btn-small" type="button" data-open-target="checklist">发布清单</button>
+                <button class="btn btn-secondary btn-small" type="button" data-open-target="faq">FAQ</button>
+                <button class="btn btn-secondary btn-small" type="button" data-open-target="limitations">已知限制</button>
+              </div>
+            </article>
+          </aside>
+        </main>
+      </div>
+    </div>
+    <div id="toast-container" class="toast-container" aria-live="polite" aria-atomic="true"></div>
+    <div id="confirm-modal" class="modal-backdrop is-hidden" aria-hidden="true">
+      <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="confirm-title">
+        <div class="modal-head">
+          <h3 id="confirm-title">请确认操作</h3>
+          <p id="confirm-message">确认信息</p>
+        </div>
+        <div class="modal-actions">
+          <button id="confirm-cancel-btn" class="btn btn-secondary" type="button">取消</button>
+          <button id="confirm-ok-btn" class="btn btn-primary" type="button">确认</button>
+        </div>
+      </div>
+    </div>
+    <div id="settings-drawer" class="drawer-backdrop is-hidden" aria-hidden="true">
+      <aside class="drawer-panel" role="dialog" aria-modal="true" aria-labelledby="settings-title">
+        <div class="drawer-head">
+          <div>
+            <h3 id="settings-title">偏好设置</h3>
+            <p>集中管理主题、自动检测与常用发布命令。</p>
+          </div>
+          <button id="close-settings-btn" class="btn btn-secondary btn-small" type="button">关闭</button>
+        </div>
+
+        <div class="drawer-content">
+          <section class="drawer-section">
+            <span class="detail-section-title">界面与检测</span>
+            <div class="drawer-grid">
+              <label class="field">
+                <span>主题</span>
+                <select id="settings-theme-mode">
+                  <option value="system">跟随系统</option>
+                  <option value="light">浅色</option>
+                  <option value="dark">深色</option>
+                </select>
+              </label>
+
+              <label class="field field-toggle">
+                <span>自动检测</span>
+                <input id="settings-auto-refresh-toggle" type="checkbox" />
+              </label>
+
+              <label class="field">
+                <span>检测间隔</span>
+                <select id="settings-interval-minutes">
+                  <option value="5">5 分钟</option>
+                  <option value="10">10 分钟</option>
+                  <option value="15">15 分钟</option>
+                  <option value="30">30 分钟</option>
+                  <option value="60">60 分钟</option>
+                </select>
+              </label>
+
+              <label class="field field-toggle">
+                <span>关闭最小化到托盘</span>
+                <input id="settings-close-to-tray-toggle" type="checkbox" checked />
+              </label>
+
+              <label class="field field-toggle">
+                <span>超紧凑列表模式</span>
+                <input id="settings-compact-mode-toggle" type="checkbox" checked />
+              </label>
+
+              <label class="field field-toggle">
+                <span>显示已安装项</span>
+                <input id="settings-show-installed-tools-toggle" type="checkbox" checked />
+              </label>
+            </div>
+          </section>
+
+          <section class="drawer-section">
+            <span class="detail-section-title">当前状态</span>
+            <div class="about-grid">
+              <div class="about-item">
+                <span>主题模式</span>
+                <strong id="settings-theme-text">跟随系统</strong>
+              </div>
+              <div class="about-item">
+                <span>自动检测</span>
+                <strong id="settings-auto-text">关闭</strong>
+              </div>
+              <div class="about-item">
+                <span>检测间隔</span>
+                <strong id="settings-interval-text">30 分钟</strong>
+              </div>
+              <div class="about-item">
+                <span>窗口行为</span>
+                <strong id="settings-close-to-tray-text">关闭时最小化到托盘</strong>
+              </div>
+              <div class="about-item">
+                <span>列表密度</span>
+                <strong id="settings-compact-mode-text">超紧凑列表</strong>
+              </div>
+              <div class="about-item">
+                <span>列表范围</span>
+                <strong id="settings-show-installed-tools-text">显示全部工具</strong>
+              </div>
+            </div>
+          </section>
+
+          <section class="drawer-section">
+            <span class="detail-section-title">发布快捷提示</span>
+            <ul class="release-list release-list-compact">
+              <li>开发前建议先执行 <code>npm run doctor</code>。</li>
+              <li>Windows 构建前确认 WebView2 与 <code>link.exe</code> / MSVC Build Tools。</li>
+              <li>macOS 正式分发前准备签名、公证与 DMG 验证。</li>
+            </ul>
+          </section>
+        </div>
+      </aside>
+    </div>
+    <div id="about-modal" class="modal-backdrop is-hidden" aria-hidden="true">
+      <div class="modal-card about-modal-card" role="dialog" aria-modal="true" aria-labelledby="about-title">
+        <div class="modal-head">
+          <h3 id="about-title">关于 CommandDeck</h3>
+          <p>面向 Windows / macOS 的 AI CLI 版本管家，基于 Tauri 2、TypeScript 与 Rust 构建。</p>
+        </div>
+        <div class="about-grid">
+          <div class="about-item">
+            <span>产品名称</span>
+            <strong>CommandDeck</strong>
+          </div>
+          <div class="about-item">
+            <span>版本</span>
+            <strong id="about-version-text">初始化中</strong>
+          </div>
+          <div class="about-item">
+            <span>前端</span>
+            <strong>Vite + TypeScript</strong>
+          </div>
+          <div class="about-item">
+            <span>后端</span>
+            <strong>Tauri 2 + Rust</strong>
+          </div>
+          <div class="about-item">
+            <span>持久化</span>
+            <strong id="about-storage-text">初始化中</strong>
+          </div>
+          <div class="about-item">
+            <span>窗口行为</span>
+            <strong>关闭后驻留托盘</strong>
+          </div>
+        </div>
+        <div class="modal-actions modal-actions-split">
+          <div class="about-actions">
+            <button class="btn btn-secondary btn-small" type="button" data-open-target="project">项目目录</button>
+            <button class="btn btn-secondary btn-small" type="button" data-open-target="readme">README</button>
+            <button class="btn btn-secondary btn-small" type="button" data-open-target="checklist">发布清单</button>
+            <button class="btn btn-secondary btn-small" type="button" data-open-target="faq">FAQ</button>
+            <button class="btn btn-secondary btn-small" type="button" data-open-target="tauri-docs">Tauri 文档</button>
+          </div>
+          <button id="close-about-btn" class="btn btn-primary" type="button">完成</button>
+        </div>
+      </div>
+    </div>
+  </body>
+</html>

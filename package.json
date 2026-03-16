@@ -1,0 +1,36 @@
+{
+  "name": "commanddeck",
+  "private": true,
+  "version": "0.1.1",
+  "description": "CommandDeck · AI CLI 版本管家",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "npm run sync:version && tsc && vite build",
+    "doctor": "node ./scripts/check-prerequisites.mjs",
+    "preview": "vite preview",
+    "updater:manifest": "node ./scripts/generate-updater-manifest.mjs",
+    "verify:bundle": "node ./scripts/verify-bundle-artifacts.mjs",
+    "verify:release": "node ./scripts/verify-release-readiness.mjs",
+    "release:prep": "npm run build && npm run verify:release",
+    "sync:version": "node ./scripts/sync-version.mjs",
+    "tauri": "node ./scripts/run-with-toolchain.mjs tauri",
+    "tauri:build": "npm run doctor && npm run sync:version && npm run tauri build",
+    "tauri:build:macos": "npm run doctor && npm run sync:version && npm run tauri build -- --bundles app,dmg",
+    "tauri:build:macos:universal": "npm run doctor && npm run sync:version && npm run tauri build -- --bundles app,dmg --target universal-apple-darwin",
+    "tauri:dev": "npm run doctor && npm run sync:version && npm run tauri dev",
+    "tauri:icon": "tauri icon ./src/assets/commanddeck-mark.svg -o ./src-tauri/icons"
+  },
+  "dependencies": {
+    "@tauri-apps/api": "^2",
+    "@tauri-apps/plugin-opener": "^2",
+    "@tauri-apps/plugin-process": "^2.3.1",
+    "@tauri-apps/plugin-store": "^2",
+    "@tauri-apps/plugin-updater": "^2.10.0"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "^2",
+    "typescript": "~5.6.2",
+    "vite": "^6.0.3"
+  }
+}
